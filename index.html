@@ -3,10 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>/* landscape phone/tablet: render the desktop layout scaled to fit */
-(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var coarse=matchMedia('(pointer:coarse)').matches,land=Math.abs(window.orientation||0)===90||screen.width>screen.height||matchMedia('(orientation:landscape)').matches,long=Math.max(screen.width,screen.height);
-m.setAttribute('content',coarse&&land&&long<1180?'width=1180':'width=device-width, initial-scale=1');}
-fit();addEventListener('orientationchange',function(){setTimeout(fit,60)});if(screen.orientation)screen.orientation.addEventListener('change',fit);})();</script>
+<script>/* phones & small tablets: lay the page out as a 1280px desktop and scale it to fit the screen.
+   Works inside iframes too (viewport meta is ignored there): html gets CSS zoom, and every width/height/
+   orientation media query is re-evaluated against the virtual 1280px viewport. */
+(function(){var D=document.documentElement,W=1280,on=false,rules=[];
+window.KZ=function(){var b=document.body;return b&&b.offsetWidth?(b.getBoundingClientRect().width/b.offsetWidth)||1:1};
+function collect(){rules=[];for(var i=0;i<document.styleSheets.length;i++){var ss;try{ss=document.styleSheets[i].cssRules}catch(e){continue}
+for(var j=0;j<ss.length;j++){var r=ss[j];if(r.media&&r.type===4&&/(width|height|orientation)/.test(r.media.mediaText)){if(r.__o===undefined)r.__o=r.media.mediaText;rules.push(r)}}}}
+function ev(t,vw,vh){return t.split(',').some(function(q){var ok=true;
+q.replace(/\((min|max)-(width|height)\s*:\s*(\d+)px\)/g,function(m,mm,dm,v){var x=dm=='width'?vw:vh;if(mm=='min'?x<+v:x>+v)ok=false});
+q.replace(/\(orientation\s*:\s*(\w+)\)/g,function(m,o){if((o=='landscape')!=(vw>=vh))ok=false});
+var rest=q.replace(/\((min|max)-(width|height)\s*:\s*\d+px\)|\(orientation\s*:\s*\w+\)/g,'').replace(/\band\b/g,'').trim();
+if(rest&&rest!='all'&&rest!='screen'&&!matchMedia(rest).matches)ok=false;return ok})}
+function fit(){var vw=window.innerWidth,vh=window.innerHeight,coarse=matchMedia('(pointer:coarse)').matches;
+on=coarse&&vw<1100;var z=on?vw/W:1;D.classList.toggle('desk',on);D.style.zoom=on?z:'';
+if(!rules.length)collect();rules.forEach(function(r){var t=on?(ev(r.__o,W,vh/z)?'all':'not all'):r.__o;if(r.media.mediaText!==t)r.media.mediaText=t});
+dispatchEvent(new Event('deskfit'))}
+document.addEventListener('DOMContentLoaded',fit);addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setTimeout(fit,120)});addEventListener('orientationchange',function(){setTimeout(fit,200)});})();</script>
 <title>Khai trương Tamba Le Central</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +55,8 @@ fit();addEventListener('orientationchange',function(){setTimeout(fit,60)});if(sc
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:24px}
+html{scroll-behavior:smooth;scroll-padding-top:24px;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}
+body,body *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .act{scroll-margin-top:110px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 Montserrat,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-weight:700;letter-spacing:-.02em;line-height:1.12;text-wrap:balance;margin:0}
@@ -390,6 +404,11 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cvkf b{font-size:clamp(20px,2.4vw,28px);font-weight:800;color:#e2b680;letter-spacing:-.01em;line-height:1.1}
 .cvkf span{font-size:12px;color:#d8c4aa;line-height:1.35}
 @media(max-width:780px){.cvkf{grid-template-columns:repeat(2,minmax(0,1fr))}.cvkf div{border-left:0;border-top:1px solid rgba(226,182,128,.18)}.cvkf div:last-child{grid-column:1/-1}}
+
+
+
+/* phone held upright (desktop layout scaled down): keep splash and floating buttons finger-sized */
+@media (orientation:portrait){.desk .spin{zoom:2.6}.desk .ctl,.desk .cta-contact,.desk .cvbar{zoom:2}}
 
 /* post-opening mockups */
 .fbg5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
@@ -1251,7 +1270,7 @@ const T={};PH.forEach(p=>p.a.forEach(a=>T[a.id]=a.t));
 const WV=[['25/12','nano',20],['26/12','micro',15],['27/12','macro',10],['28/12','mega',5]];
 const wave='<div class="wave" aria-label="Số nhà sáng tạo nội dung theo ngày">'+WV.map((w,k)=>`<div><b>${w[2]} ${w[1]}</b><i style="height:${w[2]/20*100}%;animation-delay:${k*.12}s"></i><span>${w[0]}</span></div>`).join('')+'</div>';
 const R=[['07:00','Hoàn tất lắp đặt, chạy thử Glambot, máy tính tiền'],['08:30','Văn nghệ chào mừng'],['08:30 → 12:00','Glambot quay khách tham dự'],['09:00','Phát biểu của ban lãnh đạo'],['09:15','Cắt băng khai trương'],['09:30','Mở cửa, tặng quà check-in 50 khách đầu, đón khách đã đăng ký'],['10:00 → 21:00','Mời dùng thử, nhà sáng tạo nội dung check-in'],['21:00','Tổng kết, chuyển tư liệu để dựng phim tổng hợp trong 24 giờ']];
-const card=a=>`<article class="act glass" id="${a.id}"><figure class="ph">${a.src?(a.fit?`<img class="fbk" src="${a.src}" alt="" aria-hidden="true"><img class="fct" src="${a.src}" alt="${esc(a.img)}" loading="lazy">`:`<img src="${a.src}" alt="${esc(a.img)}" loading="lazy"${a.pos?` style="object-position:${a.pos}"`:''}>`):'<figcaption>'+IMG+esc(a.img)+'</figcaption>'}</figure><div class="ab"><span class="when">${esc(a.w)}</span><h4>${esc(a.t)}${/kênh riêng/i.test(a.t)?'<small class="omx">Facebook, TikTok, website…</small>':''}</h4><p class="jt small">${esc(a.d)}</p>${a.n?`<p class="note">${esc(a.n)}</p>`:''}${a.wave?wave:''}${a.to.length?'<div class="next">'+a.to.map(t=>`<a href="#${t}">→ ${esc(T[t])}</a>`).join('')+'</div>':''}</div></article>`;
+const card=a=>`<article class="act glass" id="${a.id}"><figure class="ph">${a.src?(a.fit?`<img class="fbk" src="${a.src}" alt="" aria-hidden="true"><img class="fct" src="${a.src}" alt="${esc(a.img)}" loading="lazy">`:`<img src="${a.src}" alt="${esc(a.img)}" loading="lazy"${a.pos?` style="object-position:${a.pos}"`:''}>`):'<figcaption>'+IMG+esc(a.img)+'</figcaption>'}</figure><div class="ab"><span class="when">${esc(a.w)}</span><h4>${esc(a.t)}${/kênh riêng/i.test(a.t)?'<small class="omx">Facebook, TikTok, website…</small>':''}</h4><p class="jt small">${esc(a.d)}</p>${a.n?`<p class="note">${esc(a.n)}</p>`:''}${a.wave?wave:''}</div></article>`;
 const CAT={pre:[['Kênh riêng',['pre1','pre5']],['Quảng cáo',['pre3','pre6','pre8']],['Khuyến mãi',['pre2']],['Dữ liệu khách hàng',['pre4','pre7']]],
 d0:[['Sự kiện',['d1','d2','d11']],['Activation',['d3','d4']],['Khuyến mãi',['d5','d5b','d5c','d5s','d6']],['POSM, trang trí',['d7','d8']],['Quảng cáo',['d10']]],
 post:[['Kênh riêng',['p1']],['Quảng cáo',['p2','p3','p6']],['Khuyến mãi',['p4','p5']],['Báo chí',['p7']]]};
@@ -1405,8 +1424,8 @@ const OMX='<small class="omx">Facebook, TikTok, website…</small>';
 const mkFlow=(fl,data,sx,detail)=>{const fov=fl.querySelector('.fov'),id=g=>g+sx;
 fl.insertAdjacentHTML('beforeend',data.map(c=>`<div class="fcol ${c.k||''}"><div class="fhead"><b>${c.t}</b><span>${c.p}</span></div><div class="fbody">${c.g.map(g=>`<div class="fg" id="${id(g.id)}" data-g="${g.id}"><h5>${g.t}${g.t=='Kênh riêng'?OMX:''}</h5><ul>${g.i.map(i=>detail?`<li><a href="#${i[2]}"><span><b>${esc(i[0])}</b><small>${esc(i[1])}</small></span></a></li>`:`<li><a href="#${i[1]}">${esc(i[0])}</a></li>`).join('')}</ul></div>`).join('')}</div></div>`).join(''));
 const draw=()=>{if(fl.hidden||getComputedStyle(fov).display=='none'){fov.innerHTML='';return}
-const R=fl.getBoundingClientRect(),out={},inn={};FE.forEach(e=>{(out[e[0]]=out[e[0]]||[]).push(e);(inn[e[1]]=inn[e[1]]||[]).push(e)});
-const pt=(g,side,e,list)=>{const r=$(id(g)).getBoundingClientRect(),n=list.length,k=list.indexOf(e),sp=Math.min(14,(r.height-24)/Math.max(n,1));return[(side?r.right:r.left)-R.left,r.top-R.top+r.height/2+(k-(n-1)/2)*sp]};
+const R=fl.getBoundingClientRect(),KF=(R.width/fl.offsetWidth)||1,out={},inn={};FE.forEach(e=>{(out[e[0]]=out[e[0]]||[]).push(e);(inn[e[1]]=inn[e[1]]||[]).push(e)});
+const pt=(g,side,e,list)=>{const r=$(id(g)).getBoundingClientRect(),n=list.length,k=list.indexOf(e),sp=Math.min(14,(r.height-24)/Math.max(n,1))*KF;return[((side?r.right:r.left)-R.left)/KF,(r.top-R.top+r.height/2+(k-(n-1)/2)*sp)/KF]};
 fov.innerHTML=FE.map((e,k)=>{const [x1,y1]=pt(e[0],1,e,out[e[0]]),[x2,y2]=pt(e[1],0,e,inn[e[1]]);const dx=(x2-x1)*.55;
 const d=`M${x1.toFixed(1)},${y1.toFixed(1)} C${(x1+dx).toFixed(1)},${y1.toFixed(1)} ${(x2-dx).toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
 const col=data.findIndex(c=>c.g.some(g=>g.id==e[0]));
@@ -1461,7 +1480,7 @@ const show=e=>{const b=e.target.closest('.sg,.ms');if(!b)return;const d=+b.datas
 /* ---------- tooltip ---------- */
 {const tip=$('tip');let cur=null;
 const txt=b=>{const d=+b.dataset.d,en=b.dataset.e,r=en!==undefined&&+en!==d?dl(d)+' → '+dl(+en):dl(d);return`<b>${r}</b>${b.dataset.t}`};
-const pos=(x,y)=>{const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.transform=`translate(${Math.min(x+14,innerWidth-w-8)}px,${y+h+24>innerHeight?y-h-12:y+18}px)`};
+const pos=(x,y)=>{const kz=KZ(),IW=innerWidth/kz,IH=innerHeight/kz;x/=kz;y/=kz;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.transform=`translate(${Math.min(x+14,IW-w-8)}px,${y+h+24>IH?y-h-12:y+18}px)`};
 document.addEventListener('mousemove',e=>{const b=e.target.closest('.sg,.ms');if(!b){if(cur){tip.classList.remove('on');cur=null}return}
 if(b!==cur){cur=b;tip.innerHTML=txt(b);tip.classList.add('on')}pos(e.clientX,e.clientY)});
 document.addEventListener('focusin',e=>{const b=e.target.closest('.sg,.ms');if(!b)return;cur=b;tip.innerHTML=txt(b);tip.classList.add('on');const r=b.getBoundingClientRect();pos(r.left,r.bottom-8)});
